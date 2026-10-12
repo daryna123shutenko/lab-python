@@ -1,0 +1,26 @@
+[
+  {
+    "event": "login",
+    "user": "alice",
+    "result": "success",
+    "timestamp": "2026-10-12 08:40:21",
+    "args": [],
+    "kwargs": {}
+  },
+  {
+    "event": "login",
+    "user": "alice",
+    "result": "failure",
+    "timestamp": "2026-10-12 08:40:21",
+    "args": [],
+    "kwargs": {}
+  },
+  {
+    "event": "login",
+    "user": "unknown",
+    "result": "failure",
+    "timestamp": "2026-10-12 08:40:21",
+    "args": [],
+    "kwargs": {}
+  }
+]
