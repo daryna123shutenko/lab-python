@@ -61,42 +61,55 @@ blocked_users = {
 }
 
 
-def check_access(username, resource_level):
+def check_access(username, resource_name, resource_level):
     if username not in users:
-        return False, "User not found"
+        return "DENY", "User not found"
 
     if username in blocked_users:
-        return False, "User is blocked"
+        return "DENY", "User is blocked"
 
-    if not users[username]["active"]:
-        return False, "Account inactive"
+    user = users[username]
 
-    if users[username]["clearance"] >= resource_level:
-        return True, ""
+    if not user["active"]:
+        return "DENY", "Account inactive"
 
-    return False, "Insufficient clearance"
+    if user["clearance"] >= resource_level:
+        return "ALLOW", ""
+
+    return "DENY", "Insufficient clearance"
 
 
-def run_task2():
-    print(f"Завдання 2. Варіант {VARIANT_NUMBER}. {STUDENT_NAME}")
+def main():
+    print("Система контролю доступу")
+    print("Студентка:", STUDENT_NAME)
+    print("Варіант:", VARIANT_NUMBER)
 
-    print("\nРесурси системи:")
+    print("\nСписок ресурсів:")
+
     for name, level in resources:
-        print(f"{name:<28} | {security_levels[level - 1]}")
+        print(f"{name}: {security_levels[level - 1]}")
 
-    print("\nПеревірка доступу:")
+    print("\nРезультати перевірки доступу:")
 
     for username in list(users) + ["unknown_user"]:
-        for name, level in resources:
-            allowed, reason = check_access(username, level)
+        for resource_name, resource_level in resources:
+            result, reason = check_access(
+                username,
+                resource_name,
+                resource_level,
+            )
 
-            if allowed:
-                print(f"user={username} resource={name} -> ALLOW")
+            if reason:
+                print(
+                    f"user={username} resource={resource_name} "
+                    f"-> {result} ({reason})"
+                )
             else:
                 print(
-                    f"user={username} resource={name} -> DENY ({reason})"
+                    f"user={username} resource={resource_name} "
+                    f"-> {result}"
                 )
 
 
 if __name__ == "__main__":
-    run_task2()
+    main()

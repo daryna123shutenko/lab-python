@@ -5,15 +5,15 @@ from datetime import datetime
 from functools import wraps
 from pathlib import Path
 
-from shared.student import GROUP_NAME, STUDENT_NAME, VARIANT_NUMBER
+from shared.student import STUDENT_NAME, GROUP_NAME, VARIANT_NUMBER
 
 
-min_password_length = 12
-salt = str(VARIANT_NUMBER).zfill(5)
+MIN_PASSWORD_LENGTH = 12
+SALT = str(VARIANT_NUMBER).zfill(5)
 
-data_folder = Path(__file__).parent / "data"
-users_file = data_folder / "users.csv"
-log_file = data_folder / "log.json"
+DATA_FOLDER = Path(__file__).parent / "data"
+USERS_FILE = DATA_FOLDER / "users.csv"
+LOG_FILE = DATA_FOLDER / "log.json"
 
 
 class ValidationError(Exception):
@@ -33,163 +33,164 @@ users_to_register = (
     ("jack", "JackPrivate!258"),
 )
 
+users_db = []
 
-def generate_hash(password, salt="00000"):
-    if not password or not salt:
-        raise ValueError("Пароль і сіль не можуть бути порожніми.")
 
-    if len(password) < min_password_length:
-        raise ValidationError("Пароль закороткий.")
+def generate_hash(password: str, salt: str = "00000") -> str:
+    if password is None or password == "":
+        raise ValueError("Пароль не може бути порожнім")
 
-    text = password + salt
-    return hashlib.blake2b(text.encode("utf-8")).hexdigest()
+    if salt is None or salt == "":
+        raise ValueError("Сіль не може бути порожньою")
+
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValidationError("Пароль коротший за 12 символів")
+
+    value = password + salt
+    return hashlib.blake2b(value.encode()).hexdigest()
 
 
 def create_user(username, password):
     if not username:
-        raise ValueError("Логін не може бути порожнім.")
+        raise ValueError("Логін не може бути порожнім")
 
-    return username, generate_hash(password, salt)
+    password_hash = generate_hash(password, SALT)
+    return username, password_hash
 
 
 def create_users(users_list):
-    data_folder.mkdir(parents=True, exist_ok=True)
+    DATA_FOLDER.mkdir(parents=True, exist_ok=True)
 
-    try:
-        with open(users_file, "w", newline="", encoding="utf-8") as file:
-            writer = csv.writer(file)
+    with open(USERS_FILE, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
 
-            for username, password in users_list:
-                try:
-                    writer.writerow(create_user(username, password))
-                except (ValueError, ValidationError) as error:
-                    print(f"Не вдалося створити {username}: {error}")
-
-    except (FileNotFoundError, PermissionError, IOError) as error:
-        print(f"Помилка запису файлу: {error}")
-        raise
+        for username, password in users_list:
+            try:
+                writer.writerow(create_user(username, password))
+            except (ValueError, ValidationError) as error:
+                print(f"Помилка реєстрації {username}: {error}")
 
 
 def read_users():
-    users_db = []
+    result = []
 
-    try:
-        with open(users_file, "r", newline="", encoding="utf-8") as file:
-            reader = csv.reader(file)
+    with open(USERS_FILE, "r", newline="", encoding="utf-8") as file:
+        reader = csv.reader(file)
 
-            for row in reader:
-                if len(row) == 2:
-                    users_db.append((row[0], row[1]))
+        for row in reader:
+            if len(row) == 2:
+                result.append((row[0], row[1]))
 
-    except (FileNotFoundError, PermissionError, IOError) as error:
-        print(f"Помилка читання файлу: {error}")
-        raise
-
-    return users_db
+    return result
 
 
 def log_event(function):
     @wraps(function)
-    def wrapper(username, password):
+    def wrapper(*args, **kwargs):
+        username = args[0] if args else kwargs.get("username", "")
         result = "failure"
 
         try:
-            success = function(username, password)
-
+            success = function(*args, **kwargs)
             if success:
                 result = "success"
-
             return success
-
         finally:
             event = {
                 "event": "login",
-                "user": username or "",
+                "user": username,
                 "result": result,
-                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "args": [],
+                "timestamp": datetime.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "args": [username],
                 "kwargs": {},
             }
 
             try:
-                data_folder.mkdir(parents=True, exist_ok=True)
-                events = []
+                DATA_FOLDER.mkdir(parents=True, exist_ok=True)
 
-                if log_file.exists():
-                    with open(log_file, "r", encoding="utf-8") as file:
+                if LOG_FILE.exists():
+                    with open(LOG_FILE, "r", encoding="utf-8") as file:
                         try:
                             events = json.load(file)
-
                             if not isinstance(events, list):
                                 events = [events]
-
                         except json.JSONDecodeError:
                             events = []
+                else:
+                    events = []
 
                 events.append(event)
 
-                with open(log_file, "w", encoding="utf-8") as file:
-                    json.dump(events, file, indent=2, ensure_ascii=False)
+                with open(LOG_FILE, "w", encoding="utf-8") as file:
+                    json.dump(events, file, indent=4, ensure_ascii=False)
 
-            except (FileNotFoundError, PermissionError, IOError) as error:
+            except (OSError, IOError, PermissionError) as error:
                 print(f"Помилка запису журналу: {error}")
 
     return wrapper
 
 
-def login(username, password):
+@log_event
+def login(username: str, password: str) -> bool:
     if not username or not password:
-        raise ValueError("Логін і пароль не можуть бути порожніми.")
+        raise ValueError("Логін і пароль не можуть бути порожніми")
 
-    users_db = read_users()
+    password_hash = generate_hash(password, SALT)
 
     for saved_username, saved_hash in users_db:
-        if saved_username == username:
-            try:
-                entered_hash = generate_hash(password, salt)
-            except ValidationError:
-                return False
-
-            return entered_hash == saved_hash
+        if (
+            username == saved_username
+            and password_hash == saved_hash
+        ):
+            return True
 
     return False
 
 
-login = log_event(login)
-
-
 def main():
-    print(f"Завдання 3. Варіант {VARIANT_NUMBER}. {STUDENT_NAME}")
-    print(f"Група: {GROUP_NAME}")
+    global users_db
+
+    print("Безпечна реєстрація користувачів")
+    print("Студентка:", STUDENT_NAME)
+    print("Група:", GROUP_NAME)
+    print("Варіант:", VARIANT_NUMBER)
     print("Алгоритм хешування: BLAKE2b")
-    print(f"Мінімальна довжина пароля: {min_password_length}")
-    print(f"Сіль: {salt}")
+    print("Персональна сіль:", SALT)
 
     try:
         create_users(users_to_register)
         users_db = read_users()
 
         print("\nБаза користувачів:")
-        print(f"{'Логін':<15} | Хеш пароля")
-        print("-" * 85)
+        print(f"{'Логін':<12}Хеш пароля")
 
         for username, password_hash in users_db:
-            print(f"{username:<15} | {password_hash}")
+            print(f"{username:<12}{password_hash}")
 
         print("\nПеревірка входу:")
-        print("Правильний пароль:", login("alice", "AliceStrong!123"))
-        print("Неправильний пароль:", login("alice", "WrongPassword123"))
-        print("Невідомий користувач:", login("unknown", "UnknownPassword123"))
-        print(f"Журнал входів: {log_file}")
 
-    except (
-        FileNotFoundError,
-        PermissionError,
-        IOError,
-        ValidationError,
-        ValueError,
-    ) as error:
-        print(f"Помилка: {error}")
+        try:
+            if login("alice", "AliceStrong!123"):
+                print("alice: вхід успішний")
+            else:
+                print("alice: неправильний логін або пароль")
+        except (ValueError, ValidationError) as error:
+            print("Помилка входу:", error)
+
+        try:
+            if login("alice", "WrongPassword123"):
+                print("Вхід успішний")
+            else:
+                print("alice: неправильний логін або пароль")
+        except (ValueError, ValidationError) as error:
+            print("Помилка входу:", error)
+
+    except (FileNotFoundError, PermissionError, IOError, OSError) as error:
+        print("Помилка роботи з файлами:", error)
+    except (ValueError, ValidationError) as error:
+        print("Помилка:", error)
 
 
 if __name__ == "__main__":
