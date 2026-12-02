@@ -31,7 +31,7 @@
 - main.py — головний модуль програми.
 - task1.py — класи та система авторизації.
 - task2.py — аудитор ARP-таблиць.
-- data/data_v11/arp_table.csv — власні тестові дані.
+- data/data_v11/arp_table.csv — вхідні дані варіанта №11 з архіву lab2_data.zip.
 - data/arp_security_alerts.json — результати аналізу.
 - data/arp_audit.log — журнал подій.
 

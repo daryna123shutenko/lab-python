@@ -3,3 +3,9 @@
 [WARNING] Invalid entry: {'IP Address': '192.168.1.60', 'MAC Address': 'INVALID_MAC', 'Interface': 'eth0', 'Type': 'dynamic'}
 [CRITICAL] MAC conflict: 00:11:22:33:44:55 -> 192.168.1.1, 192.168.1.105
 [INFO] Report saved to labs/lab02/data/arp_security_alerts.json
+[INFO] Parsing ARP table: labs/lab02/data/data_v11/arp_table.csv
+[WARNING] Invalid entry: {'IP Address': '999.168.1.30', 'MAC Address': 'AA:BB:CC:DD:EE:30', 'Interface': 'eth0', 'Type': 'dynamic'}
+[WARNING] Invalid entry: {'IP Address': '192.168.1.31', 'MAC Address': 'GG:11:22:33:44:55', 'Interface': 'eth0', 'Type': 'dynamic'}
+[WARNING] Invalid entry: {'IP Address': '192.168.1.32', 'MAC Address': '0011.2233.4455', 'Interface': 'eth0', 'Type': 'dynamic'}
+[CRITICAL] MAC conflict: de:ad:be:ef:00:01 -> 192.168.1.20, 192.168.1.21, 192.168.1.22
+[INFO] Report saved to labs/lab02/data/arp_security_alerts.json
