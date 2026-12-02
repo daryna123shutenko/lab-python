@@ -1,0 +1,30 @@
+{
+    "total_entries": 8,
+    "valid_entries": 6,
+    "invalid_entries": [
+        {
+            "IP Address": "999.168.1.50",
+            "MAC Address": "AA:BB:CC:DD:EE:05",
+            "Interface": "eth0",
+            "Type": "dynamic"
+        },
+        {
+            "IP Address": "192.168.1.60",
+            "MAC Address": "INVALID_MAC",
+            "Interface": "eth0",
+            "Type": "dynamic"
+        }
+    ],
+    "spoofing_detection_enabled": true,
+    "conflicts_detected": 1,
+    "conflicts": [
+        {
+            "mac_address": "00:11:22:33:44:55",
+            "ip_addresses": [
+                "192.168.1.1",
+                "192.168.1.105"
+            ],
+            "threat": "Possible ARP-Spoofing"
+        }
+    ]
+}
