@@ -6,6 +6,8 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
+
 IP_PATTERN = r"(?:[0-9]{1,3}\.){3}[0-9]{1,3}"
 MAC_PATTERN = r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"
 
@@ -69,7 +71,7 @@ def analyze(arp_file, output_json, detect_spoofing, log_file):
     )
 
     try:
-        logging.info("Parsing ARP table: %s", arp_file)
+        logger.info("Parsing ARP table: %s", arp_file)
         records = read_arp_table(arp_file)
 
         mac_addresses = defaultdict(set)
@@ -84,7 +86,7 @@ def analyze(arp_file, output_json, detect_spoofing, log_file):
 
             if not valid_ip(ip) or not valid_mac(mac):
                 invalid_entries.append(record)
-                logging.warning("Invalid entry: %s", record)
+                logger.warning("Invalid entry: %s", record)
                 continue
 
             valid_count += 1
@@ -103,7 +105,7 @@ def analyze(arp_file, output_json, detect_spoofing, log_file):
                     conflict = ARPConflict(mac, sorted(ips))
                     conflicts.append(conflict)
 
-                    logging.critical(
+                    logger.critical(
                         "MAC conflict: %s -> %s",
                         mac,
                         ", ".join(sorted(ips)),
@@ -135,9 +137,9 @@ def analyze(arp_file, output_json, detect_spoofing, log_file):
         with output_json.open("w", encoding="utf-8") as file:
             json.dump(report, file, indent=4, ensure_ascii=False)
 
-        logging.info("Report saved to %s", output_json)
+        logger.info("Report saved to %s", output_json)
         return 0
 
     except (OSError, ValueError, csv.Error) as error:
-        logging.error("Analysis failed: %s", error)
+        logger.error("Analysis failed: %s", error)
         return 1
