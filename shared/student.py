@@ -1,0 +1,3 @@
+STUDENT_NAME = "Шутенко Дарина"
+GROUP_NAME = "КБ-204"
+VARIANT_NUMBER = 11
